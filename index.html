@@ -586,6 +586,8 @@ document.getElementById("btnResetDoc").addEventListener("click", ()=>{
     document.body.classList.toggle("mode-fees", isFees);
     document.body.classList.toggle("mode-papers", !isFees);
     papers.hidden = isFees; fees.hidden = !isFees;
+    papers.style.display = isFees ? "none" : "";
+    fees.style.display = isFees ? "" : "none";
     tabF.classList.toggle("primary", isFees); tabP.classList.toggle("primary", !isFees);
     document.getElementById("btnResetDoc").style.display = isFees ? "none" : "";
     if (isFees && window.FeesUI) window.FeesUI.refresh();
