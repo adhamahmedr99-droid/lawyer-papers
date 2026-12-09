@@ -143,13 +143,17 @@
     <div class="sub">اختار الورقة، املأ البيانات، شوف الصفحة زي ما هتطبع، واطبع A4 أو احفظ PDF</div>
   </div>
   <div class="grow"></div>
+  <div class="tabs" style="display:flex;gap:6px">
+    <button class="btn primary" id="tabPapers" type="button">الأوراق</button>
+    <button class="btn" id="tabFees" type="button">الأتعاب والعملاء</button>
+  </div>
   <button class="btn" id="btnResetDoc" type="button">مسح بيانات الورقة</button>
   <button class="btn primary" id="btnPrint" type="button">طباعة / حفظ PDF</button>
 </div>
 
 <div class="m-jump no-print"><button id="mJumpBtn" type="button">معاينة الصفحة ⬇</button></div>
 
-<div class="layout">
+<div class="layout" id="papers-view">
 
   <div class="nav-col" id="nav"></div>
 
@@ -158,6 +162,18 @@
   <div class="preview-col">
     <div class="preview-label">معاينة A4 — اللي هيتطبع بالظبط</div>
     <div class="sheet" id="sheet"></div>
+  </div>
+</div>
+
+<div class="layout" id="fees-view" hidden>
+
+  <div class="nav-col" id="feesNav"></div>
+
+  <div class="form-col" id="feesForm"></div>
+
+  <div class="preview-col">
+    <div class="preview-label">معاينة الورقة — اللي هيتطبع بالظبط</div>
+    <div class="sheet" id="feeSheet"></div>
   </div>
 </div>
 
@@ -556,6 +572,34 @@ document.getElementById("btnResetDoc").addEventListener("click", ()=>{
   s.onerror = ()=>{ console.warn("failed to load "+TEMPLATE_FILES[i]); loadTemplates(i+1); };
   document.head.appendChild(s);
 })(0);
+</script>
+<script src="fees-store.js"></script>
+<script src="fees.js"></script>
+<script>
+/* ---------------- التبديل بين الأوراق والأتعاب ---------------- */
+(function(){
+  const papers = document.getElementById("papers-view");
+  const fees = document.getElementById("fees-view");
+  const tabP = document.getElementById("tabPapers"), tabF = document.getElementById("tabFees");
+  function setMode(m){
+    const isFees = m === "fees";
+    document.body.classList.toggle("mode-fees", isFees);
+    document.body.classList.toggle("mode-papers", !isFees);
+    papers.hidden = isFees; fees.hidden = !isFees;
+    tabF.classList.toggle("primary", isFees); tabP.classList.toggle("primary", !isFees);
+    document.getElementById("btnResetDoc").style.display = isFees ? "none" : "";
+    if (isFees && window.FeesUI) window.FeesUI.refresh();
+  }
+  tabP.addEventListener("click", ()=>setMode("papers"));
+  tabF.addEventListener("click", ()=>setMode("fees"));
+  setMode("papers");
+  const j = document.getElementById("mJumpBtn");
+  if (j) j.addEventListener("click", ()=>{
+    if (document.body.classList.contains("mode-fees")){
+      const s = document.getElementById("feeSheet"); if (s) s.scrollIntoView({behavior:"smooth"});
+    }
+  }, true);
+})();
 </script>
 </body>
 </html>
