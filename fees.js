@@ -29,7 +29,7 @@
     const st = document.createElement("style");
     st.id = "feesCSS";
     st.textContent = `
-      .fee-list-item{display:block;width:100%;text-align:right;font-family:var(--ui-font);border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 10px;margin-bottom:6px;cursor:pointer}
+      #fees-view[hidden],#papers-view[hidden]{display:none!important}      .fee-list-item{display:block;width:100%;text-align:right;font-family:var(--ui-font);border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 10px;margin-bottom:6px;cursor:pointer}
       .fee-list-item:hover{background:#f6f9fc}
       .fee-list-item.on{border-color:#c9dcec;background:var(--accent-soft)}
       .fee-list-item .nm{font-size:13px;font-weight:700;color:var(--ink)}
