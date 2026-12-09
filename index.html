@@ -133,6 +133,17 @@
     h2.sec{break-after:avoid}
     ol.paras>li,ol.reqs>li,.clause,.sign,.sign-grid{break-inside:avoid}
   }
+  /* ---------------- phone header ---------------- */
+  @media screen and (max-width:600px){
+    .app-bar{position:static;flex-wrap:wrap;align-items:stretch;gap:8px;padding:10px 12px}
+    .app-bar > div:first-of-type{flex:1 1 100%;min-width:0}
+    .app-bar h1{font-size:15px;line-height:1.35;white-space:nowrap}
+    .app-bar .sub{font-size:12px;line-height:1.45;margin-top:3px}
+    .app-bar .grow{display:none}
+    .app-bar .tabs{flex:1 1 100%;gap:8px}
+    .app-bar .tabs .btn{flex:1 1 0;min-width:0;text-align:center;padding:9px 6px;font-size:13px;white-space:nowrap}
+    .app-bar > #btnResetDoc,.app-bar > #btnPrint{flex:1 1 0;min-width:0;text-align:center;padding:9px 6px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  }
 </style>
 </head>
 <body>
