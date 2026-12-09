@@ -170,11 +170,15 @@
      2) ضيف اسم الملف في قائمة TEMPLATE_FILES اللي تحت.
    وبس. مفيش أي كود تاني محتاج تعديل.
    ===================================================================== */
-const TEMPLATE_FILES = ["papers.js"];
+const TEMPLATE_FILES = ["papers-claims.js","papers-appeals.js","papers-notices.js","papers-contracts.js","papers-misc.js"];
 
 /* ملفات بيانات الأوراق اللي بتتحمّل في النسخة المنشورة — ضيف سطر لكل قسم لو الملف كبر */
 const PAPER_FILES = [
-  "papers.js"
+  "papers-claims.js",
+  "papers-appeals.js",
+  "papers-notices.js",
+  "papers-contracts.js",
+  "papers-misc.js"
 ];
 
 const CATEGORY_ORDER = ["صحف دعاوى","طعون","إنذارات","عقود","توكيلات","محاضر وضبط","إحضار","مذكرات وطلبات","إعلانات"];
@@ -554,4 +558,4 @@ document.getElementById("btnResetDoc").addEventListener("click", ()=>{
 })(0);
 </script>
 </body>
-                        </html>
+</html>
