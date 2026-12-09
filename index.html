@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مكتبة أوراق المحامي — نسخة تجريبية</title>
+<style>
+  :root{
+    --ink:#14202e; --muted:#5d6b7a; --line:#dbe2ea; --bg:#eef1f5;
+    --accent:#0f4c81; --accent-soft:#e8f0f7; --paper:#fff;
+    --doc-font:"Traditional Arabic","Simplified Arabic","Noto Naskh Arabic","Amiri","Times New Roman",serif;
+    --ui-font:"Segoe UI","Noto Sans Arabic","Noto Kufi Arabic",Tahoma,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:var(--ui-font);font-size:14px}
+
+  /* ---------------- top bar ---------------- */
+  .app-bar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:10px 18px;background:#fff;border-bottom:1px solid var(--line)}
+  .app-bar h1{font-size:15px;margin:0;font-weight:700}
+  .app-bar .sub{color:var(--muted);font-size:11.5px}
+  .grow{flex:1}
+  .btn{font-family:var(--ui-font);font-size:13px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+  .btn:hover{background:#f6f8fb}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .btn.primary:hover{background:#0d4372}
+  .btn.small{padding:5px 10px;font-size:12px}
+
+  /* ---------------- layout ---------------- */
+  .layout{display:grid;grid-template-columns:212px 430px minmax(0,1fr);gap:14px;padding:14px;align-items:start}
+  @media (max-width:1250px){ .layout{grid-template-columns:190px minmax(0,1fr)} .preview-col{grid-column:1 / -1} }
+  @media screen and (max-width:820px){
+    .layout{grid-template-columns:1fr}
+    .nav-col,.form-col{grid-column:1/-1}
+    .preview-col{width:100%;overflow-x:auto}
+    .sheet{zoom:.46;flex:0 0 auto}
+    .m-jump{display:block}
+    body{padding-bottom:64px}
+  }
+  .m-jump{display:none;position:fixed;bottom:10px;left:10px;right:10px;z-index:40;text-align:center}
+  .m-jump button{width:100%;max-width:420px;font-family:var(--ui-font);font-size:14px;font-weight:700;padding:12px;border-radius:10px;border:0;background:var(--accent);color:#fff;box-shadow:0 4px 14px rgba(15,76,129,.35)}
+
+  /* ---------------- nav ---------------- */
+  .nav-col{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;position:sticky;top:64px;max-height:calc(100vh - 78px);overflow:auto}
+  .nav-cat{font-size:11.5px;font-weight:700;color:var(--accent);margin:12px 4px 6px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+  .nav-cat:first-child{margin-top:2px}
+  .nav-item{display:block;width:100%;text-align:right;font-family:var(--ui-font);font-size:12.5px;line-height:1.5;padding:7px 9px;border-radius:8px;border:1px solid transparent;background:none;color:var(--ink);cursor:pointer;margin-bottom:3px}
+  .nav-item:hover{background:#f3f7fb}
+  .nav-item.on{background:var(--accent-soft);border-color:#c9dcec;font-weight:700;color:#0d3a60}
+  .nav-empty{font-size:11.5px;color:var(--muted);padding:6px 8px;line-height:1.6}
+
+  /* ---------------- form ---------------- */
+  .form-col{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;max-height:calc(100vh - 78px);overflow:auto;position:sticky;top:64px}
+  @media (max-width:820px){ .form-col,.nav-col{position:static;max-height:none} }
+  fieldset{border:0;margin:0 0 14px;padding:0}
+  legend{font-weight:700;font-size:12.5px;color:var(--accent);padding:0 0 6px;border-bottom:1px solid var(--line);width:100%;margin-bottom:8px}
+  label{display:block;font-size:11.5px;color:var(--muted);margin:7px 0 3px}
+  input[type=text],select,textarea{width:100%;font-family:var(--ui-font);font-size:13px;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fcfdfe}
+  textarea{line-height:1.75;resize:vertical;min-height:88px}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+  .row{display:flex;gap:8px}
+  .row>*{flex:1;min-width:0}
+  .hint{font-size:11px;color:var(--muted);line-height:1.7;margin:5px 0 0}
+  .badge{display:inline-block;font-size:10.5px;padding:2px 8px;border-radius:20px;margin:0 0 6px;font-weight:700}
+  .badge.high{background:#e6f4ea;color:#1e6b36;border:1px solid #bfe0c9}
+  .badge.medium{background:#fdf3e2;color:#8a5a12;border:1px solid #f0dcb8}
+  .badge.low{background:#fdeaea;color:#8f2b2b;border:1px solid #f2c9c9}
+  .note{background:var(--accent-soft);border:1px solid #cfe0ef;border-radius:10px;padding:9px 11px;font-size:11.5px;line-height:1.8;color:#1d3a53;margin:0 0 12px}
+  .note b{color:var(--accent)}
+  .logo-row{display:flex;align-items:center;gap:10px}
+  .logo-thumb{width:52px;height:52px;border:1px dashed #b9c5d2;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#9aa8b6;font-size:9.5px;overflow:hidden;background:#fafbfc;flex:0 0 52px}
+  .logo-thumb img{max-width:100%;max-height:100%}
+  input[type=file]{font-size:11.5px;max-width:100%}
+  details.office>summary{cursor:pointer;font-weight:700;font-size:12.5px;color:var(--accent);padding:4px 0 6px;border-bottom:1px solid var(--line);margin-bottom:8px}
+
+  /* ---------------- preview ---------------- */
+  .preview-col{display:flex;flex-direction:column;align-items:center;gap:8px}
+  .preview-label{font-size:11.5px;color:var(--muted);text-align:center}
+  .sheet{width:210mm;min-height:297mm;background:var(--paper);padding:16mm 15mm 14mm;box-shadow:0 6px 24px rgba(20,32,46,.14);
+    font-family:var(--doc-font);font-size:11pt;line-height:1.6;color:#0b0b0b}
+  .sheet-head{display:flex;align-items:flex-start;gap:12px;padding-bottom:5px;border-bottom:2px solid #1b1b1b}
+  .sheet-logo{width:22mm;height:22mm;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:0 0 22mm}
+  .sheet-logo img{max-width:100%;max-height:100%;object-fit:contain}
+  .sheet-logo.empty{border:1px dashed #c3ccd6;color:#9aa8b6;font-size:8pt;font-family:var(--ui-font)}
+  .office{flex:1;text-align:left;font-size:10.5pt;line-height:1.6}
+  .office .oname{font-size:12.5pt;font-weight:700}
+  .doc-title{text-align:center;margin:3mm 0 2mm}
+  .doc-title .court{font-size:13pt;font-weight:700}
+  .doc-title .circuit{font-size:11.5pt;margin-top:1px}
+  .doc-title .kind{font-size:16pt;font-weight:700;letter-spacing:.5px;margin-top:2.5mm}
+  .doc-title .kind-line{width:45mm;height:2px;background:#1b1b1b;margin:2mm auto 0}
+  .doc-title .subject{font-size:11pt;margin-top:2.5mm}
+  .parties{margin:0 0 3mm}
+  .party{margin:0 0 2mm;text-align:justify}
+  .party .plabel{font-weight:700}
+  h2.sec{font-size:12pt;font-weight:700;text-align:center;margin:2.5mm 0 1.5mm}
+  ol.paras{list-style:none;margin:0;padding:0;counter-reset:p}
+  ol.paras>li{counter-increment:p;position:relative;padding-inline-start:9mm;text-align:justify;text-justify:inter-word;margin:0 0 2mm}
+  ol.paras>li::before{content:counter(p) ".";position:absolute;inset-inline-start:0;top:0;font-weight:700}
+  ol.reqs{list-style:none;margin:0;padding:0}
+  ol.reqs>li{position:relative;padding-inline-start:14mm;text-align:justify;margin:0 0 2mm}
+  ol.reqs>li::before{content:attr(data-ord);position:absolute;inset-inline-start:0;top:0;font-weight:700}
+  .plain p{margin:0 0 2mm;text-align:justify;text-justify:inter-word}
+  .clause{margin:0 0 2.5mm;text-align:justify;text-justify:inter-word}
+  .clause .ct{font-weight:700;display:block}
+  .closing{margin-top:1.5mm;font-size:11pt}
+  .sign{display:flex;justify-content:space-between;align-items:flex-end;margin-top:2mm;gap:8mm;break-inside:avoid}
+  .sign-date{font-size:11pt;white-space:nowrap}
+  .sign-lawyer{text-align:center;font-size:11pt;line-height:1.7;min-width:60mm}
+  .sign-lawyer .role{font-weight:700}
+  .sign-lawyer .name{font-size:12.5pt;font-weight:700}
+  .sign-lawyer .grade{font-size:10.5pt}
+  .stamp{margin:3mm auto 0;width:28mm;height:28mm;border:1px dashed #9aa8b6;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:8pt;color:#8b98a6;font-family:var(--ui-font)}
+  .sign-grid{display:flex;justify-content:space-between;gap:8mm;margin-top:4mm;break-inside:avoid}
+  .sign-box{flex:1;text-align:center;font-size:11pt;line-height:1.9}
+  .sign-box .st{font-weight:700;margin-bottom:2mm}
+  .sign-box .ln{color:#333}
+  .notary-box{border:1px solid #9aa8b6;border-radius:4px;padding:2.5mm 4mm;margin-top:3mm;font-size:10.5pt;line-height:1.9;break-inside:avoid}
+  .notary-box .nt{font-weight:700;text-align:center;margin-bottom:2mm}
+  .doc-note{font-size:9pt;color:#5d6b7a;font-family:var(--ui-font);margin-top:2mm;text-align:center}
+
+  /* ---------------- print ---------------- */
+  @page{size:A4;margin:11mm 14mm 10mm}
+  @media print{
+    body{background:#fff}
+    .app-bar,.nav-col,.form-col,.preview-label,.no-print{display:none!important}
+    .layout{display:block;padding:0;gap:0}
+    .preview-col{display:block}
+    .sheet{width:auto;min-height:0;padding:0;margin:0;box-shadow:none;font-size:11pt}
+    .sheet-logo.empty{border:0;color:transparent}
+    .stamp{display:none}
+    .doc-title{margin-top:3mm}
+    h2.sec{break-after:avoid}
+    ol.paras>li,ol.reqs>li,.clause,.sign,.sign-grid{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+
+<div class="app-bar">
+  <div>
+    <h1>مكتبة أوراق المحامي</h1>
+    <div class="sub">اختار الورقة، املأ البيانات، شوف الصفحة زي ما هتطبع، واطبع A4 أو احفظ PDF</div>
+  </div>
+  <div class="grow"></div>
+  <button class="btn" id="btnResetDoc" type="button">مسح بيانات الورقة</button>
+  <button class="btn primary" id="btnPrint" type="button">طباعة / حفظ PDF</button>
+</div>
+
+<div class="m-jump no-print"><button id="mJumpBtn" type="button">معاينة الصفحة ⬇</button></div>
+
+<div class="layout">
+
+  <div class="nav-col" id="nav"></div>
+
+  <div class="form-col" id="form"></div>
+
+  <div class="preview-col">
+    <div class="preview-label">معاينة A4 — اللي هيتطبع بالظبط</div>
+    <div class="sheet" id="sheet"></div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   مكتبة أوراق المحامي — التطبيق
+   ---------------------------------------------------------------------
+   إضافة ورقة جديدة:
+     1) اعمل ملف في مجلد templates/ (انسخ أي ملف موجود وعدّله).
+     2) ضيف اسم الملف في قائمة TEMPLATE_FILES اللي تحت.
+   وبس. مفيش أي كود تاني محتاج تعديل.
+   ===================================================================== */
+const TEMPLATE_FILES = [];
+
+const CATEGORY_ORDER = ["صحف دعاوى","إنذارات","عقود","توكيلات","محاضر وضبط","إحضار"];
+
+const ORDINALS = ["أولاً","ثانياً","ثالثاً","رابعاً","خامساً","سادساً","سابعاً","ثامناً","تاسعاً","عاشراً",
+  "حادي عشر","ثاني عشر","ثالث عشر","رابع عشر","خامس عشر","سادس عشر","سابع عشر","ثامن عشر","تاسع عشر","عشرون"];
+
+const GRADE_MAP = {"محامي":"المحامي","محامي استئناف":"المحامي بالاستئناف","محامي نقض":"المحامي بالنقض"};
+
+const STORE = "lawyer-library-v1";
+
+const LIB = [];
+function addTemplate(t){ LIB.push(t); }
+window.InstinctTemplates = { add: addTemplate };
+
+/* ---------------- state ---------------- */
+let state = { current:null, office:{}, drafts:{}, logo:null };
+
+const OFFICE_DEFAULTS = {
+  officeName:"مكتب المحامي / أحمد فتحي السيد",
+  lawyerName:"أحمد فتحي السيد",
+  grade:"محامي",
+  gradeText:"المحامي",
+  syndNo:"",
+  syndName:"نقابة المحامين بالإسكندرية",
+  officeAddr:"7 شارع سعد زغلول — المنشية — الإسكندرية — ت: 0100 000 0000",
+  place:"الإسكندرية",
+  dateText:"9 ديسمبر 2026"
+};
+
+function save(){
+  try{
+    localStorage.setItem(STORE, JSON.stringify({current:state.current, office:state.office, drafts:state.drafts, logo:state.logo}));
+  }catch(e){}
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(STORE); if(!raw) return false;
+    const s = JSON.parse(raw); if(!s) return false;
+    state.current = s.current || null;
+    state.office = s.office || {};
+    state.drafts = s.drafts || {};
+    state.logo = s.logo || null;
+    return true;
+  }catch(e){ return false; }
+}
+
+function tpl(id){ return LIB.find(t=>t.id===id); }
+function currentTpl(){ return tpl(state.current) || LIB[0]; }
+function draft(id){
+  if(!state.drafts[id]) state.drafts[id] = {};
+  return state.drafts[id];
+}
+function fieldDefault(t, key){
+  const f = (t.fields||[]).find(x=>x.key===key);
+  if (f && f.default != null) return f.default;
+  for (const p of (t.parties||[])){
+    if (p.nameKey === key) return p.nameDef || "";
+    if (p.capKey === key) return p.capDef || "";
+    if (p.addrKey === key) return p.addrDef || "";
+    if (p.nidKey === key) return p.nidDef || "";
+  }
+  return "";
+}
+function val(t, key){
+  const d = draft(t.id);
+  if (d[key] !== undefined) return d[key];
+  return fieldDefault(t, key);
+}
+function officeVal(key){
+  return (state.office[key] !== undefined ? state.office[key] : (OFFICE_DEFAULTS[key] || ""));
+}
+
+/* placeholders: {{key}} */
+function vars(t){
+  const v = {};
+  (t.fields||[]).forEach(f=>{ v[f.key] = val(t, f.key); });
+  (t.parties||[]).forEach(p=>{
+    if(p.nameKey) v[p.nameKey] = val(t, p.nameKey);
+    if(p.capKey) v[p.capKey] = val(t, p.capKey);
+    if(p.addrKey) v[p.addrKey] = val(t, p.addrKey);
+    if(p.nidKey) v[p.nidKey] = val(t, p.nidKey);
+  });
+  ["officeName","lawyerName","gradeText","syndNo","syndName","officeAddr","place","dateText"].forEach(k=>{ v[k] = officeVal(k); });
+  return v;
+}
+function resolve(str, v){
+  if (str == null) return "";
+  return String(str).replace(/\{\{\s*([\w-]+)\s*\}\}/g, (m,k)=>{
+    const x = v[k];
+    return (x === undefined || x === null || x === "") ? "............" : String(x);
+  });
+}
+function deep(str, v){
+  let out = resolve(str, v);
+  if (/\{\{/.test(out)) out = resolve(out, v);
+  return out;
+}
+function esc(s){
+  return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+function linesOf(str){
+  return String(str||"").split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+}
+
+/* ---------------- nav ---------------- */
+function renderNav(){
+  const nav = document.getElementById("nav");
+  const byCat = {};
+  LIB.forEach(t=>{ (byCat[t.category] = byCat[t.category]||[]).push(t); });
+  const cats = CATEGORY_ORDER.filter(c=>byCat[c]).concat(Object.keys(byCat).filter(c=>!CATEGORY_ORDER.includes(c)));
+  let html = "";
+  cats.forEach(c=>{
+    html += '<div class="nav-cat">'+esc(c)+'</div>';
+    byCat[c].forEach(t=>{
+      html += '<button class="nav-item'+(t.id===state.current?' on':'')+'" data-t="'+t.id+'">'+esc(t.label)+'</button>';
+    });
+  });
+  CATEGORY_ORDER.filter(c=>!byCat[c]).forEach(c=>{
+    html += '<div class="nav-cat">'+esc(c)+'</div><div class="nav-empty">مفيش صيغة موثوقة بعد — محتاجة مراجعة قبل ما تتضاف.</div>';
+  });
+  nav.innerHTML = html;
+  nav.querySelectorAll("[data-t]").forEach(b=>b.addEventListener("click", ()=>{
+    state.current = b.dataset.t; save(); renderNav(); renderForm(); renderSheet();
+  }));
+}
+
+/* ---------------- form ---------------- */
+function inputHtml(id, key, type, value, placeholder){
+  if (type === "textarea")
+    return '<textarea data-k="'+key+'" rows="'+(placeholder||6)+'">'+esc(value)+'</textarea>';
+  return '<input type="text" data-k="'+key+'" value="'+esc(value)+'" placeholder="'+esc(placeholder||"")+'">';
+}
+
+function renderForm(){
+  const t = currentTpl();
+  const form = document.getElementById("form");
+  const d = draft(t.id);
+  let html = "";
+
+  html += '<div class="note"><b>'+esc(t.label)+'</b><br>'+esc(t.hint||"")+'</div>';
+  html += '<div class="badge '+esc(t.confidenceLevel||"medium")+'">درجة الثقة في الصياغة: '+esc(t.confidenceLabel||"متوسطة")+'</div>';
+  if (t.confidenceNote) html += '<p class="hint">'+esc(t.confidenceNote)+'</p>';
+
+  /* office */
+  html += '<details class="office" open><summary>بيانات المكتب (بتتكرر في كل الأوراق)</summary>';
+  html += '<label>اسم المكتب</label><input type="text" data-o="officeName" value="'+esc(officeVal("officeName"))+'">';
+  html += '<label>اسم المحامي</label><input type="text" data-o="lawyerName" value="'+esc(officeVal("lawyerName"))+'">';
+  html += '<div class="row"><div><label>درجة القيد</label><select data-o="grade">'+
+    ["محامي","محامي استئناف","محامي نقض"].map(g=>'<option value="'+g+'"'+(officeVal("grade")===g?' selected':'')+'>'+g+'</option>').join("")+
+    '</select></div><div><label>الصفة كما تُطبع</label><input type="text" data-o="gradeText" value="'+esc(officeVal("gradeText"))+'"></div></div>';
+  html += '<div class="row"><div><label>رقم القيد بالنقابة</label><input type="text" data-o="syndNo" value="'+esc(officeVal("syndNo"))+'"></div>'+
+    '<div><label>النقابة الفرعية</label><input type="text" data-o="syndName" value="'+esc(officeVal("syndName"))+'"></div></div>';
+  html += '<label>عنوان المكتب والتليفون</label><input type="text" data-o="officeAddr" value="'+esc(officeVal("officeAddr"))+'">';
+  html += '<div class="row"><div><label>مكان التحرير</label><input type="text" data-o="place" value="'+esc(officeVal("place"))+'"></div>'+
+    '<div><label>التاريخ</label><input type="text" data-o="dateText" value="'+esc(officeVal("dateText"))+'"></div></div>';
+  html += '<label>اللوجو (PNG أو JPG)</label><div class="logo-row"><div class="logo-thumb" id="logoThumb">'+
+    (state.logo?'<img src="'+state.logo+'" alt="">':"بدون لوجو")+'</div><div style="flex:1"><input type="file" id="logoFile" accept="image/*">'+
+    '<button class="btn small" id="btnLogoClear" type="button" style="margin-top:6px">حذف اللوجو</button></div></div>';
+  html += '</details>';
+
+  /* head fields */
+  const head = (t.fields||[]).filter(f=>f.group==="head");
+  if (head.length){
+    html += '<fieldset><legend>'+esc(t.headTitle||"بيانات الورقة")+'</legend>';
+    head.forEach(f=>{
+      html += '<label>'+esc(f.label)+'</label>'+inputHtml(f.key,f.key,f.type,val(t,f.key),f.placeholder);
+      if (f.hint) html += '<p class="hint">'+esc(f.hint)+'</p>';
+    });
+    html += '</fieldset>';
+  }
+
+  /* parties */
+  if ((t.parties||[]).length){
+    html += '<fieldset><legend>'+esc(t.partiesTitle||"الخصوم")+'</legend>';
+    t.parties.forEach(p=>{
+      html += '<div style="font-weight:700;font-size:12px;margin:8px 0 2px">'+esc(p.label)+'</div>';
+      html += '<label>'+(p.nameLabel||"الاسم")+'</label>'+inputHtml(p.nameKey,p.nameKey,"text",val(t,p.nameKey),p.namePh);
+      if (p.capKey){ html += '<label>'+(p.capLabel||"الصفة / المهنة")+'</label>'+inputHtml(p.capKey,p.capKey,"text",val(t,p.capKey),p.capPh); }
+      if (p.addrKey){ html += '<label>'+(p.addrLabel||"العنوان / الموطن")+'</label>'+inputHtml(p.addrKey,p.addrKey,"text",val(t,p.addrKey),p.addrPh); }
+      if (p.nidKey){ html += '<label>'+(p.nidLabel||"الرقم القومي")+'</label>'+inputHtml(p.nidKey,p.nidKey,"text",val(t,p.nidKey),p.nidPh); }
+    });
+    html += '</fieldset>';
+  }
+
+  /* body fields */
+  const body = (t.fields||[]).filter(f=>f.group==="body");
+  if (body.length){
+    html += '<fieldset><legend>نصوص الورقة — كل سطر = فقرة</legend>';
+    body.forEach(f=>{
+      html += '<label>'+esc(f.label)+'</label>'+inputHtml(f.key,f.key,f.type||"textarea",val(t,f.key),f.rows||6);
+      if (f.hint) html += '<p class="hint">'+esc(f.hint)+'</p>';
+    });
+    html += '</fieldset>';
+  }
+
+  if (t.formNote) html += '<div class="note">'+t.formNote+'</div>';
+
+  form.innerHTML = html;
+
+  form.querySelectorAll("[data-k]").forEach(el=>{
+    el.addEventListener("input", ()=>{ d[el.dataset.k] = el.value; save(); renderSheet(); });
+  });
+  form.querySelectorAll("[data-o]").forEach(el=>{
+    el.addEventListener("input", ()=>{
+      state.office[el.dataset.o] = el.value;
+      if (el.dataset.o === "grade"){
+        const m = GRADE_MAP[el.value];
+        if (m){ state.office.gradeText = m; const gt = form.querySelector('[data-o="gradeText"]'); if(gt) gt.value = m; }
+      }
+      save(); renderSheet();
+    });
+  });
+  const lf = form.querySelector("#logoFile");
+  if (lf) lf.addEventListener("change", ()=>{
+    const f = lf.files && lf.files[0]; if(!f) return;
+    const r = new FileReader();
+    r.onload = ()=>{ state.logo = r.result; const th=form.querySelector("#logoThumb"); if(th) th.innerHTML='<img src="'+state.logo+'" alt="">'; save(); renderSheet(); };
+    r.readAsDataURL(f);
+  });
+  const bl = form.querySelector("#btnLogoClear");
+  if (bl) bl.addEventListener("click", ()=>{
+    state.logo = null; const th=form.querySelector("#logoThumb"); if(th) th.textContent="بدون لوجو";
+    const lf2 = form.querySelector("#logoFile"); if(lf2) lf2.value="";
+    save(); renderSheet();
+  });
+}
+
+/* ---------------- sheet ---------------- */
+function headerHtml(){
+  const logo = state.logo
+    ? '<div class="sheet-logo"><img src="'+state.logo+'" alt=""></div>'
+    : '<div class="sheet-logo empty">لوجو المكتب</div>';
+  const on = officeVal("officeName"), ln = officeVal("lawyerName"), gt = officeVal("gradeText");
+  const sn = officeVal("syndNo"), sname = officeVal("syndName"), oa = officeVal("officeAddr");
+  let lines = "";
+  if (on) lines += '<div class="oname">'+esc(on)+'</div>';
+  if (ln || gt) lines += '<div class="oline">'+(ln?esc(ln):"")+(gt?' — '+esc(gt):"")+'</div>';
+  if (sn) lines += '<div class="oline">قيد نقابة المحامين رقم '+esc(sn)+(sname?' — '+esc(sname):"")+'</div>';
+  else if (sname) lines += '<div class="oline">'+esc(sname)+'</div>';
+  if (oa) lines += '<div class="oline">'+esc(oa)+'</div>';
+  return '<div class="sheet-head">'+logo+'<div class="office">'+lines+'</div></div>';
+}
+
+function partiesHtml(t, v){
+  return (t.parties||[]).map((p,i)=>{
+    const name = val(t,p.nameKey) || "....................................";
+    let s = '<span class="plabel">'+esc(p.label)+':</span> السيد/ '+esc(name);
+    if (p.capKey && val(t,p.capKey)) s += '، '+esc(val(t,p.capKey));
+    if (p.addrKey && val(t,p.addrKey)) s += '، '+(p.addrPrefix||"المقيم في")+' '+esc(val(t,p.addrKey));
+    if (p.nidKey && val(t,p.nidKey)) s += '، ويحمل رقم قومي '+esc(val(t,p.nidKey));
+    if (i===0 && p.domicile !== false){
+      s += '، ومحله المختار '+esc(officeVal("officeName"))+' الكائن بـ'+esc(officeVal("officeAddr")||"............");
+    }
+    return '<div class="party">'+s+'.</div>';
+  }).join("");
+}
+
+function sectionHtml(b, t, v){
+  const raw = val(t, b.key);
+  const items = linesOf(raw).map(x=>deep(x,v));
+  if (!items.length) return "";
+  let inner = "";
+  if (b.list === "numbers"){
+    inner = '<ol class="paras">'+items.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ol>';
+  } else if (b.list === "ordinals"){
+    inner = '<ol class="reqs">'+items.map((x,i)=>'<li data-ord="'+(ORDINALS[i]||((i+1)+"."))+'">'+esc(x)+'</li>').join("")+'</ol>';
+  } else if (b.list === "clauses"){
+    inner = items.map(x=>{
+      const parts = x.split("||");
+      if (parts.length>1) return '<div class="clause"><span class="ct">'+esc(parts[0].trim())+'</span>'+esc(parts.slice(1).join("||").trim())+'</div>';
+      return '<div class="clause">'+esc(x)+'</div>';
+    }).join("");
+  } else {
+    inner = '<div class="plain">'+items.map(x=>'<p>'+esc(x)+'</p>').join("")+'</div>';
+  }
+  return (b.title ? '<h2 class="sec">'+esc(b.title)+'</h2>' : "") + inner;
+}
+
+function signHtml(b, v){
+  const mode = b.mode || "lawyer";
+  if (mode === "lawyer"){
+    const role = b.role || "وكيل المدعي";
+    const ln = officeVal("lawyerName"), gt = officeVal("gradeText"), sn = officeVal("syndNo");
+    return '<div class="sign">'+
+      '<div class="sign-date">'+esc(officeVal("place"))+' في '+esc(officeVal("dateText"))+'</div>'+
+      '<div class="sign-lawyer">'+
+        '<div class="role">'+esc(role)+'</div>'+
+        '<div class="name">المحامي / '+esc(ln||"................")+'</div>'+
+        (gt?'<div class="grade">'+esc(gt)+'</div>':"")+
+        (sn?'<div class="grade">قيد رقم '+esc(sn)+'</div>':"")+
+        '<div class="stamp">ختم المكتب</div>'+
+      '</div></div>';
+  }
+  if (mode === "parties"){
+    const items = b.items || ["الطرف الأول","الطرف الثاني"];
+    return '<div class="sign-grid">'+items.map(x=>
+      '<div class="sign-box"><div class="st">'+esc(x)+'</div><div class="ln">الاسم: ..............................</div><div class="ln">التوقيع: ..............................</div></div>'
+    ).join("")+'</div>';
+  }
+  if (mode === "notary"){
+    const items = b.items || ["الطرف الأول (الموكِّل)","الطرف الثاني (الوكيل)"];
+    return '<div class="sign-grid">'+items.map(x=>
+      '<div class="sign-box"><div class="st">'+esc(x)+'</div><div class="ln">الاسم: ..............................</div><div class="ln">التوقيع: ..............................</div><div class="ln">التاريخ: ..............................</div></div>'
+    ).join("")+'</div>'+
+    '<div class="notary-box"><div class="nt">تصديق مكتب التوثيق</div>'+
+      '<div>الموثق: .................................................  التوقيع والخاتم: ......................</div>'+
+      '<div>رقم القيد: ..............................  التاريخ: ..............................</div></div>';
+  }
+  /* plain */
+  return '<div class="sign-grid"><div class="sign-box" style="max-width:70mm;margin:0 auto">'+
+    '<div class="st">'+esc(b.role||"التوقيع")+'</div><div class="ln">..............................</div></div></div>';
+}
+
+function renderSheet(){
+  const t = currentTpl();
+  const v = vars(t);
+  let html = headerHtml();
+  (t.blocks||[]).forEach(b=>{
+    if (b.type === "title"){
+      const court = deep(b.court||"", v), circuit = deep(b.circuit||"", v);
+      const kind = deep(b.text||t.label, v), subject = deep(b.subject||"", v);
+      html += '<div class="doc-title">'+
+        (court?'<div class="court">'+esc(court)+'</div>':"")+
+        (circuit?'<div class="circuit">'+esc(circuit)+'</div>':"")+
+        (kind?'<div class="kind">'+esc(kind)+'</div><div class="kind-line"></div>':"")+
+        (subject?'<div class="subject">'+esc(subject)+'</div>':"")+
+      '</div>';
+    }
+    else if (b.type === "parties"){ html += '<div class="parties">'+partiesHtml(t,v)+'</div>'; }
+    else if (b.type === "lead"){ html += sectionHtml({key:b.key,list:"none"},t,v); }
+    else if (b.type === "section"){ html += sectionHtml(b,t,v); }
+    else if (b.type === "closing"){ html += '<div class="closing">'+esc(deep(b.text,v))+'</div>'; }
+    else if (b.type === "note"){ html += '<div class="doc-note">'+esc(deep(b.text,v))+'</div>'; }
+    else if (b.type === "sign"){ html += signHtml(b,v); }
+  });
+  document.getElementById("sheet").innerHTML = html;
+}
+
+/* ---------------- boot ---------------- */
+function boot(){
+  if (!LIB.length){ document.getElementById("sheet").textContent = "مفيش قوالب متحمّلة."; return; }
+  if (!load()){ state.office = Object.assign({}, OFFICE_DEFAULTS); }
+  else { state.office = Object.assign({}, OFFICE_DEFAULTS, state.office||{}); }
+  if (!state.current || !tpl(state.current)) state.current = LIB[0].id;
+  renderNav(); renderForm(); renderSheet();
+}
+
+let mAtPreview = false;
+document.getElementById("mJumpBtn").addEventListener("click", ()=>{
+  mAtPreview = !mAtPreview;
+  const target = mAtPreview ? document.querySelector(".preview-col") : document.querySelector(".form-col");
+  if (target) target.scrollIntoView({behavior:"smooth", block:"start"});
+  document.getElementById("mJumpBtn").textContent = mAtPreview ? "رجوع للبيانات ⬆" : "معاينة الصفحة ⬇";
+});
+document.getElementById("btnPrint").addEventListener("click", ()=>window.print());
+document.getElementById("btnResetDoc").addEventListener("click", ()=>{
+  const t = currentTpl();
+  state.drafts[t.id] = {};
+  save(); renderForm(); renderSheet();
+});
+
+/* load template files in order, then boot */
+(function loadTemplates(i){
+  i = i || 0;
+  if (i >= TEMPLATE_FILES.length){ boot(); return; }
+  const s = document.createElement("script");
+  s.src = TEMPLATE_FILES[i];
+  s.onload = ()=>loadTemplates(i+1);
+  s.onerror = ()=>{ console.warn("failed to load "+TEMPLATE_FILES[i]); loadTemplates(i+1); };
+  document.head.appendChild(s);
+})(0);
+/* القوالب مضمّنة في الملف */
+</script>
+<script>
+/* ===== templates/01-civil-claim.js ===== */
+/* =====================================================================
+   قالب: صحيفة دعوى مدنية — مطالبة بمبلغ
+   عدّل النصوص من المصفوفات facts / grounds / requests اللي تحت.
+   كل سطر = فقرة أو طلب مستقل. أي {{اسم-حقل}} بيتحول لقيمة الحقل.
+   المصادر: هيكل المادة 63 مرافعات (بيانات الصحيفة)، ونصوص المواد
+   147 و163 و221 من القانون المدني 131 لسنة 1948.
+   ===================================================================== */
+InstinctTemplates.add({
+  id: "civil-claim",
+  category: "صحف دعاوى",
+  label: "صحيفة دعوى مدنية — مطالبة بمبلغ",
+  hint: "مطالبة بدين أو مبلغ نقدي أمام المحكمة المدنية. الهيكل على بيانات المادة 63 مرافعات.",
+  confidenceLevel: "high",
+  confidenceLabel: "عالية",
+  confidenceNote: "الهيكل من المادة 63 مرافعات، ونصوص المواد 147 و163 و221 مدني نصها متحقق من مصادر منشورة. الصياغة مكتبية تحتاج مراجعتك قبل الاستخدام.",
+
+  headTitle: "بيانات الدعوى",
+  partiesTitle: "الخصوم",
+  parties: [
+    { label:"المدعي", nameKey:"plaintiffName", capKey:"plaintiffCapacity", addrKey:"plaintiffAddress",
+      nameDef:"محمد عبد الرحمن الشاذلي", capDef:"تاجر",
+      addrDef:"24 شارع صفية زغلول — محرم بك — الإسكندرية" },
+    { label:"المدعى عليه", nameKey:"defendantName", capKey:"defendantCapacity", addrKey:"defendantAddress",
+      domicile:false, nameDef:"خالد إبراهيم منصور", capDef:"مقاول",
+      addrDef:"31 شارع أبو قير — سيدي جابر — الإسكندرية" }
+  ],
+
+  fields: [
+    { key:"court", group:"head", label:"المحكمة", default:"محكمة الإسكندرية الابتدائية" },
+    { key:"circuit", group:"head", label:"الدائرة", default:"الدائرة ( 7 ) مدني" },
+    { key:"amount", group:"head", label:"المبلغ المطالب به", default:"250,000 جنيه مصري" },
+    { key:"subject", group:"head", label:"الموضوع (سطر تحت العنوان)",
+      default:"مطالبة بمبلغ {{amount}} والمصروفات ومقابل أتعاب المحاماة" },
+    { key:"facts", group:"body", label:"الوقائع", rows:7, default:
+"بموجب عقد مؤرخ 14 / 3 / 2026 أقر المدعى عليه بأن في ذمته للمدعي مبلغاً وقدره {{amount}}، تعهد بسداده على أقساط تنتهي في 30 / 9 / 2026، وذلك على النحو الثابت بالعقد المرفق صورة منه بحافظة مستندات المدعي.\nحل الأجل المتفق عليه دون أن يوفي المدعى عليه بالمبلغ أو أي جزء منه رغم مطالبات المدعي المتكررة، فأرسل إليه إنذاراً رسمياً على يد محضر بتاريخ 12 / 10 / 2026 بضرورة السداد خلال خمسة عشر يوماً، إلا أنه لم يستجب ولم يحرك ساكناً.\nوإذ استقر في ذمة المدعى عليه الدين المطالب به دون سند من القانون يبرئه منه، وألحق بذلك ضرراً بالمدعي، فقد أقام المدعي دعواه الماثلة بطلب الحكم له بالطلبات الواردة بصدر هذه الصحيفة." },
+    { key:"grounds", group:"body", label:"الأسباب القانونية", rows:7, default:
+"حيث إن العقد شريعة المتعاقدين، فلا يجوز نقضه ولا تعديله إلا باتفاق الطرفين أو للأسباب التي يقررها القانون، وذلك عملاً بنص المادة (147) من القانون المدني.\nوحيث إن المدعى عليه لم يف بالتزامه رغم حلول الأجل، فإنه يكون مسئولاً قبل المدعي عما لحقه من خسارة وما فاته من كسب نتيجة عدم الوفاء، عملاً بنص المادتين (163) و(221) من القانون المدني، ولم يقدم المدعى عليه ما يثبت الوفاء أو الإبراء.\nوحيث إن الدعوى قد أقيمت أمام المحكمة المختصة وبالشكل المقرر في المادة (63) من قانون المرافعات المدنية والتجارية، فإنها تكون مقبولة شكلاً." },
+    { key:"requests", group:"body", label:"الطلبات", rows:5, default:
+"إلزام المدعى عليه بأن يؤدي للمدعي مبلغاً وقدره {{amount}}.\nإلزام المدعى عليه بالفائدة القانونية على هذا المبلغ من تاريخ المطالبة القضائية حتى تمام السداد.\nإلزام المدعى عليه بالمصروفات ومقابل أتعاب المحاماة." }
+  ],
+
+  formNote: "قبل قلم الكتاب: ما يثبت سداد الرسوم، صور بعدد المدعى عليهم، أصول المستندات (أو صورها) مع حافظة المستندات، ومذكرة شارحة أو إقرار باشتمال الصحيفة على شرح كامل. المادتان 65 و70 مرافعات.",
+
+  blocks: [
+    { type:"title", court:"{{court}}", circuit:"{{circuit}}", text:"صحيفة دعوى", subject:"الموضوع: {{subject}}" },
+    { type:"parties" },
+    { type:"section", title:"الوقائع", key:"facts", list:"numbers" },
+    { type:"section", title:"الأسباب القانونية", key:"grounds", list:"numbers" },
+    { type:"section", title:"الطلبات", key:"requests", list:"ordinals" },
+    { type:"closing", text:"ولأجل العلم،،،" },
+    { type:"sign", mode:"lawyer", role:"وكيل المدعي" }
+  ]
+});
+
+
+/* ===== templates/02-urgent-possession.js ===== */
+/* =====================================================================
+   قالب: صحيفة دعوى مستعجلة — منع تعرض في الحيازة
+   المصدر: صيغة منشورة لدعوى منع تعرض + نص المادة 961 من القانون المدني.
+   ===================================================================== */
+InstinctTemplates.add({
+  id: "urgent-possession",
+  category: "صحف دعاوى",
+  label: "دعوى مستعجلة — منع تعرض في الحيازة",
+  hint: "دعوى الحيازة أمام قاضي الأمور المستعجلة، ميعادها سنة من وقت التعرض (م. 961 مدني).",
+  confidenceLevel: "high",
+  confidenceLabel: "عالية",
+  confidenceNote: "الصيغة مأخوذة من نموذج منشور لدعوى منع تعرض، ونص المادة 961 مدني متحقق. راجع شرائط الحيازة في وقائعك.",
+
+  headTitle: "بيانات الدعوى",
+  partiesTitle: "الخصوم",
+  parties: [
+    { label:"المدعي (الحائز)", nameKey:"plaintiffName", capKey:"plaintiffCapacity", addrKey:"plaintiffAddress",
+      nameDef:"سعيد فؤاد عبد العال", capDef:"صاحب ورشة",
+      addrDef:"9 شارع الترعة — كرموز — الإسكندرية" },
+    { label:"المدعى عليه (المتعرض)", nameKey:"defendantName", capKey:"defendantCapacity", addrKey:"defendantAddress",
+      domicile:false, nameDef:"أيمن رشاد سليمان", capDef:"بدون عمل",
+      addrDef:"11 شارع الترعة — كرموز — الإسكندرية" }
+  ],
+
+  fields: [
+    { key:"court", group:"head", label:"المحكمة", default:"محكمة الإسكندرية الابتدائية" },
+    { key:"circuit", group:"head", label:"الدائرة", default:"الدائرة ( 3 ) مستعجل" },
+    { key:"subject", group:"head", label:"الموضوع",
+      default:"منع التعرض في حيازة العقار وإزالة ما أُقيم عليه من منشآت والتسليم" },
+    { key:"facts", group:"body", label:"الوقائع", rows:7, default:
+"يمتلك المدعي قطعة أرض فضاء مساحتها 180 متراً مربعاً بشارع الترعة — كرموز — الإسكندرية، يحدها بحرياً ............ وقبلياً ............ وشرقياً ............ وغربياً ............، بموجب عقد مشهر برقم ............ لسنة 2021.\nبتاريخ 2 / 11 / 2026 فوجئ المدعي بالمدعى عليه يشرع في إقامة بناء على الأرض وإحاطتها بسور، وهو تعرض مادي في حيازته، فأبلغ الشرطة وقُيدت الشكوى برقم ............ لسنة 2026 بقسم كرموز، ولم يتوقف عن تعرضه رغم المطالبات، فأقيمت الدعوى خلال السنة التالية للتعرض." },
+    { key:"grounds", group:"body", label:"الأسباب القانونية", rows:7, default:
+"حيث تنص المادة (961) من القانون المدني على أنه: «من حاز عقاراً واستمر حائزاً له سنة كاملة ثم وقع له تعرض في حيازته جاز أن يرفع خلال السنة التالية دعوى بمنع هذا التعرض».\nوحيث توافرت في المدعي شرائط دعوى منع التعرض: حيازة أصلية بنية التملك استمرت سنة كاملة على الأقل، ظاهرة هادئة غير غامضة، على عقار يجوز تملكه بالتقادم، ووقع التعرض من المدعى عليه بعمل مادي يتضمن منازعة في الحيازة، وأقيمت الدعوى في الميعاد.\nوحيث إن القضاء بمنع التعرض يمتد إلى إزالة ما أُقيم من منشآت والتسليم، إذ هما من قبيل إعادة الحالة إلى ما كانت عليه قبل التعرض، ويكون الاختصاص لقاضي الأمور المستعجلة لتوافر الخطر في التأخير." },
+    { key:"requests", group:"body", label:"الطلبات", rows:6, default:
+"منع تعرض المدعى عليه للمدعي في حيازته للعقار المبين الحدود والمعالم بصدر هذه الصحيفة.\nإلزام المدعى عليه بإزالة المنشآت والسور الذي أقامه على الأرض على نفقته خلال المدة التي تحددها المحكمة، وتسليم الأرض خالية مما يشغلها للمدعي، وإلا كان للمدعي القيام بذلك على نفقة المدعى عليه.\nإلزام المدعى عليه بالمصروفات ومقابل أتعاب المحاماة.\nشمول الحكم بالنفاذ المعجل بلا كفالة." }
+  ],
+
+  blocks: [
+    { type:"title", court:"{{court}}", circuit:"{{circuit}}", text:"صحيفة دعوى", subject:"الموضوع: {{subject}}" },
+    { type:"parties" },
+    { type:"section", title:"الوقائع", key:"facts", list:"numbers" },
+    { type:"section", title:"الأسباب القانونية", key:"grounds", list:"numbers" },
+    { type:"section", title:"الطلبات", key:"requests", list:"ordinals" },
+    { type:"closing", text:"ولأجل العلم،،،" },
+    { type:"sign", mode:"lawyer", role:"وكيل المدعي" }
+  ]
+});
+
+
+/* ===== templates/03-criminal-direct.js ===== */
+/* =====================================================================
+   قالب: صحيفة دعوى جنائية مباشرة — خيانة أمانة (م. 341 عقوبات)
+   المصدر: صيغة منشورة لجنحة خيانة أمانة مباشرة + نص المادة 341 عقوبات.
+   ===================================================================== */
+InstinctTemplates.add({
+  id: "criminal-direct",
+  category: "صحف دعاوى",
+  label: "جنح مباشرة — خيانة أمانة (م. 341)",
+  hint: "الدعوى الجنائية المباشرة اللي يرفعها المجني عليه بنفسه أمام محكمة الجنح، مع المطالبة بالحق المدني.",
+  confidenceLevel: "high",
+  confidenceLabel: "عالية",
+  confidenceNote: "الهيكل من صيغة منشورة للجنح المباشرة، ونص المادة 341 عقوبات متحقق. صياغة الاتهام نفسها لازم تراجعها على وقائعك.",
+
+  headTitle: "بيانات الدعوى",
+  partiesTitle: "الخصوم",
+  parties: [
+    { label:"المدعي بالحق المدني", nameKey:"plaintiffName", capKey:"plaintiffCapacity", addrKey:"plaintiffAddress",
+      nameDef:"هشام صلاح الدين عوض", capDef:"تاجر",
+      addrDef:"6 شارع النبي دانيال — العطارين — الإسكندرية" },
+    { label:"المتهم", nameKey:"defendantName", capKey:"defendantCapacity", addrKey:"defendantAddress",
+      domicile:false, nameDef:"محمود عبد الحميد حسن", capDef:"مندوب مبيعات",
+      addrDef:"22 شارع ...... — ...... — الإسكندرية" }
+  ],
+
+  fields: [
+    { key:"court", group:"head", label:"المحكمة", default:"محكمة جنح ...... الجزئية" },
+    { key:"circuit", group:"head", label:"الدائرة", default:"الدائرة ( ...... ) جنح" },
+    { key:"amount", group:"head", label:"المبلغ محل الجريمة", default:"40,000 جنيه مصري" },
+    { key:"civilClaim", group:"head", label:"التعويض المؤقت المطالب به", default:"20,000 جنيه" },
+    { key:"subject", group:"head", label:"الموضوع",
+      default:"خيانة أمانة وتبديد مبلغ {{amount}} مع المطالبة بالحق المدني" },
+    { key:"facts", group:"body", label:"الوقائع", rows:7, default:
+"بموجب عقد أمانة مؤرخ 5 / 5 / 2026 استلم المتهم من المدعي بالحق المدني مبلغاً وقدره {{amount}} (أربعون ألف جنيه) لتوصيله إلى السيد/ ............ المقيم بـ............، وذلك على سبيل الأمانة.\nإلا أن المتهم لم يسلم المبلغ لمن سُلم إليه من أجله، واختلسه وبدده لنفسه إضراراً بالمدعي بالحق المدني، على النحو الثابت بعقد الأمانة المرفق، ثم أنذره المدعي بالحق المدني بتاريخ 20 / 10 / 2026 بضرورة رد المبلغ، إلا أنه رفض ولم يرد شيئاً حتى تاريخ إقامة هذه الدعوى.\nوإذ لحق المدعي بالحق المدني ضرر مادي وأدبي من جراء فعل المتهم، فإنه يدعي مدنياً قبله بمبلغ {{civilClaim}} على سبيل التعويض المؤقت." },
+    { key:"grounds", group:"body", label:"الأسباب القانونية", rows:7, default:
+"حيث تنص المادة (341) من قانون العقوبات على أنه: «كل من اختلس أو استعمل أو بدد مبالغ أو أمتعة أو بضائع أو نقوداً أو تذاكر أو كتابات أخرى مشتملة على تمسك أو مخالصة أو غير ذلك إضراراً بمالكيها أو أصحابها أو واضعي اليد عليها، وكانت الأشياء المذكورة لم تسلم له إلا على وجه الوديعة أو الإجارة أو على سبيل عارية الاستعمال أو الرهن...».\nوحيث إن أركان الجريمة قد توافرت في حق المتهم: تسليم المال على سبيل الأمانة، وقيامه بالاختلاس أو التبديد، ونية الإضرار بالمالك، وهو ما يثبت بعقد الأمانة وبإقرار المتهم في محضر الشرطة رقم ............ لسنة 2026.\nوحيث إن الدعوى الجنائية المباشرة أُقيمت في الميعاد القانوني وبالشكل المقرر، وإن الفعل الواحد الذي يُسأل عنه المتهم جنائياً هو ذاته الذي يُسأل عنه مدنياً، فتكون الدعوى مقبولة شكلاً ومؤسسة موضوعاً." },
+    { key:"requests", group:"body", label:"الطلبات", rows:5, default:
+"معاقبة المتهم بأقصى العقوبة المقررة قانوناً طبقاً لنص المادة (341) من قانون العقوبات.\nإلزام المتهم بأن يؤدي للمدعي بالحق المدني مبلغ {{civilClaim}} على سبيل التعويض المؤقت.\nإلزام المتهم بالمصروفات ومقابل أتعاب المحاماة." }
+  ],
+
+  formNote: "الجنح المباشرة بترفع لعدة أشهر من تاريخ العلم بالجريمة، وتحتاج المستند الأصلي (عقد الأمانة) ومحضر الشرطة إن وُجد. راجع مواعيد السقوط قبل القيد.",
+
+  blocks: [
+    { type:"title", court:"{{court}}", circuit:"{{circuit}}", text:"صحيفة دعوى جنائية مباشرة", subject:"الموضوع: {{subject}}" },
+    { type:"parties" },
+    { type:"section", title:"الوقائع", key:"facts", list:"numbers" },
+    { type:"section", title:"الأسباب القانونية", key:"grounds", list:"numbers" },
+    { type:"section", title:"الطلبات", key:"requests", list:"ordinals" },
+    { type:"closing", text:"ولأجل العلم،،،" },
+    { type:"sign", mode:"lawyer", role:"وكيل المدعي بالحق المدني" }
+  ]
+});
+
+
+/* ===== templates/04-bailiff-notice.js ===== */
+/* =====================================================================
+   قالب: إنذار على يد محضر — بسداد مبلغ
+   المصدر: صيغة إنذار رسمي منشورة (سداد أقساط/مديونية) وما ورد فيها من
+   نصوص المواد 147 و148 و224 من القانون المدني.
+   ===================================================================== */
+InstinctTemplates.add({
+  id: "bailiff-notice",
+  category: "إنذارات",
+  label: "إنذار على يد محضر — بسداد مبلغ",
+  hint: "إنذار رسمي بضرورة السداد قبل اللجوء للقضاء أو لاستصدار أمر أداء. الورقة بيتسلمها المحضر ويُعلنها رسمياً.",
+  confidenceLevel: "medium",
+  confidenceLabel: "متوسطة",
+  confidenceNote: "الهيكل والنصوص مأخوذة من صيغة إنذار منشورة لواقعة تجارية (سداد أقساط). لو الإنذار بفسخ عقد إيجار أو بموضوع تاني، الصياغة لازم تتغير وتراجعها.",
+
+  headTitle: "بيانات الإنذار",
+  partiesTitle: "أطراف الإنذار",
+  parties: [
+    { label:"المنذر (الطالب)", nameKey:"plaintiffName", capKey:"plaintiffCapacity", addrKey:"plaintiffAddress",
+      nameDef:"محمد عبد الرحمن الشاذلي", capDef:"تاجر",
+      addrDef:"24 شارع صفية زغلول — محرم بك — الإسكندرية" },
+    { label:"المنذر إليه", nameKey:"defendantName", capKey:"defendantCapacity", addrKey:"defendantAddress",
+      domicile:false, nameDef:"خالد إبراهيم منصور", capDef:"مقاول",
+      addrDef:"31 شارع أبو قير — سيدي جابر — الإسكندرية" }
+  ],
+
+  fields: [
+    { key:"court", group:"head", label:"محكمة المحضر", default:"محكمة ...... الجزئية" },
+    { key:"bailiff", group:"head", label:"اسم المحضر", default:"........................" },
+    { key:"amount", group:"head", label:"المبلغ المطالب به", default:"250,000 جنيه مصري" },
+    { key:"deadline", group:"head", label:"المهلة الممنوحة للسداد", default:"خمسة عشر يوماً من تاريخ الإعلان" },
+    { key:"subject", group:"head", label:"الموضوع", default:"مطالبة بسداد مبلغ {{amount}} قبل اللجوء إلى القضاء" },
+    { key:"preamble", group:"body", label:"ديباجة الإنذار (كلام المحضر)", rows:3, default:
+"إنه في يوم {{dateText}}، بناءً على طلب المنذر المبين بصدر هذا الإنذار ومحله المختار، أنا {{bailiff}} محضر محكمة {{court}}، قد انتقلت في التاريخ المذكور إلى محل إقامة المنذر إليه وأعلنته بصورة من هذا الإنذار، وأنذرته بالآتي:" },
+    { key:"facts", group:"body", label:"الوقائع", rows:6, default:
+"بموجب عقد مؤرخ 14 / 3 / 2026 التزم المنذر إليه بأن يؤدي للمنذر مبلغاً وقدره {{amount}}، تعهد بسداده على أقساط تنتهي في 30 / 9 / 2026، وذلك على النحو الثابت بالعقد المرفق صورة منه.\nحل الأجل المتفق عليه دون أن يوفي المنذر إليه بالمبلغ أو أي جزء منه رغم المطالبات المتكررة، ولم يقدم ما يثبت الوفاء أو الإبراء.\nوإذ تقاعس المنذر إليه عن الوفاء، فإن المنذر يوجه إليه هذا الإنذار الرسمي بضرورة سداد المبلغ المستحق خلال {{deadline}}." },
+    { key:"grounds", group:"body", label:"الأسباب القانونية", rows:6, default:
+"حيث إن العقد شريعة المتعاقدين، فلا يجوز نقضه ولا تعديله إلا باتفاق الطرفين أو للأسباب التي يقررها القانون، وذلك عملاً بنص المادة (147) من القانون المدني.\nوحيث إن المادة (148) من القانون المدني تنص على أنه: «يجب تنفيذ العقد طبقاً لما اشتمل عليه وبطريقة تتفق مع ما يوجبه حسن النية»، فإن إخلال المنذر إليه بالتزامه يجعل هذا الإنذار بمثابة إعذار رسمي له.\nوحيث إن المادة (224) من القانون المدني تجيز الاتفاق على أن يدفع المدين مبلغاً من المال إذا لم ينفذ الالتزام أو تأخر في تنفيذه، ويُسمى هذا المبلغ تعويضاً اتفاقياً، فإن المنذر يحتفظ بحقه في المطالبة به إن كان الاتفاق يتضمن شرطاً جزائياً." },
+    { key:"requests", group:"body", label:"المطالب", rows:5, default:
+"سداد المبلغ المستحق وقدره {{amount}} خلال {{deadline}} من تاريخ إعلان هذا الإنذار.\nسداد أي غرامة تأخير أو تعويض اتفاقي مستحق طبقاً لبنود الاتفاق.\nالالتزام بسداد الأقساط القادمة في مواعيدها دون تأخير." },
+    { key:"closing", group:"body", label:"خاتمة الإنذار", type:"text", default:"وإلا اضطر المنذر آسفاً إلى اتخاذ كافة الإجراءات القانونية والقضائية للحفاظ على حقوقه، مع تحميل المنذر إليه المصروفات والأتعاب.\nمع حفظ كافة حقوق الطالب الأخرى،،،" }
+  ],
+
+  formNote: "الإنذار الرسمي بيتحرر بمعرفة محضر المحكمة ويُعلن للخصم بأصل؛ الورقة اللي بتطبعها هنا هي نسخة المكتب بالترويسة اللي بتتسلم للمحضر مع المستندات.",
+
+  blocks: [
+    { type:"title", text:"إنذار على يد محضر", subject:"الموضوع: {{subject}}" },
+    { type:"parties" },
+    { type:"lead", key:"preamble" },
+    { type:"section", title:"الوقائع", key:"facts", list:"numbers" },
+    { type:"section", title:"الأسباب القانونية", key:"grounds", list:"numbers" },
+    { type:"section", title:"المطالب", key:"requests", list:"ordinals" },
+    { type:"closing", text:"{{closing}}" },
+    { type:"sign", mode:"plain", role:"المحضر" }
+  ]
+});
+
+
+/* ===== templates/05-lease.js ===== */
+/* =====================================================================
+   قالب: عقد إيجار شقة سكنية محدد المدة
+   المصدر: صيغة عقد إيجار شقة منشورة (بنود المدة، التجديد، الأجرة
+   والتأمين، دفع الأجرة، التنازل من الباطن، الحفاظ على العين، الترميمات،
+   تعدي الغير، وفاة المستأجر، بيع العقار، رد العين، الضامن، المياه
+   والكهرباء، المحكمة المختصة، نسخ العقد، العنوان المختار).
+   ===================================================================== */
+InstinctTemplates.add({
+  id: "lease",
+  category: "عقود",
+  label: "عقد إيجار شقة سكنية (محدد المدة)",
+  hint: "عقد إيجار سكني محدد المدة ببنود الإيجار المتعارف عليها في النماذج المنشورة.",
+  confidenceLevel: "medium",
+  confidenceLabel: "متوسطة",
+  confidenceNote: "البنود مأخوذة من صيغة منشورة، بس البند الرابع فيها (فسخ العقد دون حكم قضائي) واردة كده في النموذج الأصلي، والتنفيذ في الواقع محتاج حكم أو إجراء قضائي؛ راجعه. كمان اتأكد من قانون إيجار الأماكن (4 لسنة 1996) ينطبق على العين ولا لأ.",
+
+  headTitle: "بيانات العقد",
+  partiesTitle: "طرفا العقد",
+  parties: [
+    { label:"الطرف الأول (المؤجر)", nameKey:"landlordName", nidKey:"landlordNid", addrKey:"landlordAddress",
+      nameDef:"سامي إبراهيم عبد الله", nidDef:"................", addrDef:"12 شارع الجيش — المنشية — الإسكندرية" },
+    { label:"الطرف الثاني (المستأجر)", nameKey:"tenantName", nidKey:"tenantNid", addrKey:"tenantAddress",
+      domicile:false, nameDef:"كريم محمد السيد", nidDef:"................", addrDef:"8 شارع ...... — ...... — الإسكندرية" }
+  ],
+
+  fields: [
+    { key:"premises", group:"head", label:"وصف العين المؤجرة",
+      default:"الشقة رقم ( 5 ) بالدور الثالث بالعقار رقم ( 12 ) بشارع الجيش — المنشية — الإسكندرية" },
+    { key:"use", group:"head", label:"الغرض من الإيجار", default:"السكن" },
+    { key:"term", group:"head", label:"مدة الإيجار", default:"سنة كاملة تبدأ من 1 / 1 / 2027 وتنتهي في 31 / 12 / 2027" },
+    { key:"rent", group:"head", label:"الأجرة الشهرية", default:"6,000 جنيه" },
+    { key:"deposit", group:"head", label:"تأمين الوفاء", default:"12,000 جنيه" },
+    { key:"court", group:"head", label:"المحكمة المختصة", default:"محكمة الإسكندرية الجزئية" },
+    { key:"subject", group:"head", label:"الموضوع (سطر تحت العنوان)",
+      default:"إيجار {{premises}} للاستعمال في {{use}}" },
+    { key:"preamble", group:"body", label:"التمهيد", rows:3, default:
+"أقر الطرفان بأهليتهما القانونية للتعاقد، واتفقا على أن يؤجر الطرف الأول للطرف الثاني العين المبينة بصدر هذا العقد، للاستعمال في {{use}}، مقابل الأجرة المتفق عليها، وذلك وفقاً للبنود الآتية." },
+    { key:"clauses", group:"body", label:"بنود العقد (كل بند: العنوان || النص)", rows:12, default:
+"البند الأول (مدة العقد) || مدة هذا العقد {{term}}، ولا يجدد إلا بعقد كتابي جديد أو باتفاق الطرفين. وإذا انتهت المدة يلتزم المستأجر بتسليم العين والمفاتيح للمؤجر بمجرد انتهاء العقد.\nالبند الثاني (تجديد العقد) || إذا رغب أحد الطرفين في إنهاء العلاقة الإيجارية في نهاية المدة وجب أن يعلم الطرف الآخر بخطاب مسجل بعلم الوصول قبل انتهاء المدة بشهر واحد على الأقل.\nالبند الثالث (الأجرة والتأمين) || الأجرة المتفق عليها {{rent}} شهرياً، يدفعها المستأجر مقدماً في يد المؤجر بالإيصال اللازم. وقد دفع المستأجر مبلغ {{deposit}} كتأمين يسترده في نهاية مدة التعاقد دون احتساب أي فائدة.\nالبند الرابع (التأخر في السداد) || إذا تأخر المستأجر عن سداد الأجرة لمدة شهر كامل كان للمؤجر الحق في التنبيه عليه كتابةً، وفي حالة استمرار التأخر يحق له اتخاذ الإجراءات القانونية المقررة لفسخ العقد والمطالبة بالأجرة المتأخرة والمصاريف.\nالبند الخامس (التنازل من الباطن) || يحظر على المستأجر التنازل عن العين المؤجرة كلها أو جزء منها للغير، أو تأجيرها من الباطن، دون إذن كتابي من المؤجر.\nالبند السادس (الحفاظ على العين) || يلتزم المستأجر باستعمال العين وفقاً لما اتفق عليه، والمحافظة عليها كما يحافظ الإنسان على ماله، ولا يجوز له وضع مواد ملتهبة أو أشياء تضر بالصحة أو تهدد سلامة العقار.\nالبند السابع (الترميمات) || ما يفعله المستأجر من دهانات أو ديكور أو تعديلات تكون على نفقته، ولا يحق له المطالبة بقيمتها عند انتهاء العقد، ويلتزم بالترميمات الناتجة عن استعماله دون الرجوع على المؤجر.\nالبند الثامن (تعدي الغير) || لا يُعد المؤجر مسئولاً عن تعدي الغير على العين المؤجرة، وللمستأجر أن يدافع عن العين ويرجع على المعتدي.\nالبند التاسع (وفاة المستأجر) || وفاة المستأجر لا يترتب عليها فسخ العقد، إلا إذا كان العقد قد حُرر لاعتبارات شخصية متعلقة به، أو كان المستأجر معسراً أو مفلساً.\nالبند العاشر (بيع العقار) || بيع العقار لا يترتب عليه فسخ العقد، بل يستمر العقد بين المستأجر والمشتري.\nالبند الحادي عشر (رد العين المؤجرة) || يلتزم المستأجر برد العين في نهاية التعاقد بالحالة التي كانت عليها وقت التعاقد، ويتحمل نفقات أي تلف أو هلاك يرجع إلى خطئه.\nالبند الثاني عشر (مواعيد سداد الأجرة) || يلتزم المستأجر بسداد الأجرة الشهرية من أول الشهر حتى اليوم الخامس منه.\nالبند الثالث عشر (الضامن) || يضمن السيد/ .............................. المقيم بـ.............................. التزامات المستأجر الناشئة عن هذا العقد في مدته الأولى وعند تجديده.\nالبند الرابع عشر (المياه والكهرباء) || يلتزم المستأجر بسداد قيمة المياه والكهرباء وأجرة البواب حسب الاستهلاك شهرياً.\nالبند الخامس عشر (المحكمة المختصة) || تختص {{court}} بنظر أي نزاع ينشأ عن هذا العقد، وكل ما لم يُذكر فيه يخضع لقواعد القانون المدني.\nالبند السادس عشر (نسخ العقد) || حُرر هذا العقد من نسختين بيد كل طرف نسخة للعمل بموجبها عند اللزوم.\nالبند السابع عشر (العنوان المختار) || يقر الطرفان بأن العنوان المبين بصدر هذا العقد هو العنوان القانوني المختار لكل منهما في المراسلات والإعلانات القضائية." }
+  ],
+
+  formNote: "العقد ده بيتطبع ويتوقع من الطرفين، وبيفضل التسجيل أو التوثيق حسب نوع العين وما يتطلبه الشهر العقاري.",
+
+  blocks: [
+    { type:"title", text:"عقد إيجار شقة سكنية", subject:"الموضوع: {{subject}}" },
+    { type:"parties" },
+    { type:"lead", key:"preamble" },
+    { type:"section", key:"clauses", list:"clauses" },
+    { type:"closing", text:"والله خير الشاهدين،،،" },
+    { type:"sign", mode:"parties", items:["الطرف الأول (المؤجر)","الطرف الثاني (المستأجر)"] }
+  ]
+});
+
+
+/* ===== templates/06-poa.js ===== */
+/* =====================================================================
+   قالب: توكيل خاص
+   المصدر: صيغة توكيل خاص (صيغة مفتوحة) منشورة، والمواد المشار إليها
+   فيها: الوكالة في القانون المدني المصري (المواد 699 وما بعدها)،
+   والقانون 114 لسنة 1946 بشأن الشهر العقاري والتوثيق.
+   ===================================================================== */
+InstinctTemplates.add({
+  id: "poa",
+  category: "توكيلات",
+  label: "توكيل خاص",
+  hint: "توكيل خاص يُحرَّر أمام مكتب التوثيق. الصيغة دي مسودة للمكتب تتقدم بيها، مش توكيل نافذ لوحده.",
+  confidenceLevel: "medium",
+  confidenceLabel: "متوسطة",
+  confidenceNote: "الهيكل من صيغة منشورة (ديباجة التوثيق + البنود + تصديق مكتب التوثيق). التوكيل لازم يكون رسمياً أمام مكتب التوثيق أو الشهر العقاري؛ الورقة المطبوعة هي المسودة اللي بتتقدم للموثق.",
+
+  headTitle: "بيانات التوكيل",
+  partiesTitle: "طرفا التوكيل",
+  parties: [
+    { label:"الطرف الأول (الموكِّل)", nameKey:"principalName", nidKey:"principalNid", addrKey:"principalAddress",
+      domicile:false, nameDef:"سامي إبراهيم عبد الله", nidDef:"................", addrDef:"12 شارع الجيش — المنشية — الإسكندرية" },
+    { label:"الطرف الثاني (الوكيل)", nameKey:"agentName", nidKey:"agentNid", addrKey:"agentAddress",
+      domicile:false, nameDef:"أحمد فتحي السيد", nidDef:"................", addrDef:"7 شارع سعد زغلول — المنشية — الإسكندرية" }
+  ],
+
+  fields: [
+    { key:"notaryOffice", group:"head", label:"مكتب التوثيق", default:"...... — ......" },
+    { key:"notaryName", group:"head", label:"اسم الموثق", default:"........................" },
+    { key:"preamble", group:"body", label:"الديباجة (كلام الموثق)", rows:3, default:
+"إنه في يوم {{dateText}} بمكتب توثيق {{notaryOffice}}، أمامنا نحن {{notaryName}} الموثق بالمأمورية المذكورة، حضر كل من الآتي بيانهم، وأقرّا بأهليتهما الكاملة المعتبرة شرعاً وقانوناً:" },
+    { key:"scopeLimits", group:"body", label:"نطاق الوكالة", rows:3, default:
+"تقتصر هذه الوكالة على ما ورد بالبند الأول وما يلزم لتنفيذه من إجراءات وتوقيعات أمام الجهات المختصة، ولا تمتد إلى غيره من التصرفات.\nوللوكيل حق توكيل الغير في كل أو بعض ما ذُكر." },
+    { key:"validity", group:"body", label:"سريان التوكيل", rows:4, default:
+"يسري هذا التوكيل في مواجهة الخلف العام والخلف الخاص، ويظل ساري المفعول لحين إنهاء كافة الإجراءات محل التوكيل أو إلغائه قانوناً.\nلا يجوز إلغاء هذا التوكيل إلا بحضور الطرفين أمام مكتب التوثيق المختص." },
+    { key:"general", group:"body", label:"أحكام عامة", rows:3, default:
+"يخضع هذا التوكيل لأحكام الوكالة في القانون المدني (المواد 699 وما بعدها) وللقانون رقم 114 لسنة 1946 بشأن الشهر العقاري والتوثيق." },
+    { key:"scope", group:"body", label:"محل التوكيل (كل سطر = بند)", rows:5, default:
+"التوكيل في رفع الدعوى رقم ............ لسنة 2026 أمام محكمة ...... والمرافعة فيها بجميع درجاتها.\nتقديم الطلبات والمذكرات والمستندات، وتلقي الإعلانات والأحكام.\nاستلام المبالغ المحكوم بها والمخالصة عنها." }
+  ],
+
+  formNote: "التوكيل ما ينفعش يطبع ويمضي بس؛ لازم يُحرَّر ويُصدَّق أمام مكتب التوثيق المختص (أو الشهر العقاري) بحضور الموكِّل.",
+
+  blocks: [
+    { type:"title", text:"توكيل خاص" },
+    { type:"lead", key:"preamble" },
+    { type:"parties" },
+    { type:"section", title:"البند الأول: محل التوكيل", key:"scope", list:"numbers" },
+    { type:"section", title:"البند الثاني: نطاق الوكالة", key:"scopeLimits", list:"plain" },
+    { type:"section", title:"سريان التوكيل", key:"validity", list:"numbers" },
+    { type:"section", title:"أحكام عامة", key:"general", list:"plain" },
+    { type:"sign", mode:"notary", items:["الطرف الأول (الموكِّل)","الطرف الثاني (الوكيل)"] }
+  ]
+});
+
+
+/* ===== templates/07-settlement.js ===== */
+/* =====================================================================
+   قالب: محضر صلح ومخالصة نهائية
+   المصدر: صيغة محضر صلح ومخالصة منشورة (أربعة بنود + تصديق مكتب التوثيق)،
+   وتستند إلى المواد 549 وما بعدها من القانون المدني بشأن الصلح.
+   ===================================================================== */
+InstinctTemplates.add({
+  id: "settlement",
+  category: "محاضر وضبط",
+  label: "محضر صلح ومخالصة نهائية",
+  hint: "محضر صلح بين طرفين يُنهي نزاعاً ومخالصة نهائية. يُحرَّر أمام مكتب التوثيق.",
+  confidenceLevel: "medium",
+  confidenceLabel: "متوسطة",
+  confidenceNote: "البنود الأربعة مأخوذة من صيغة منشورة وقصيرة. لو الصلح جوّه دعوى قضائية، بيحتاج نص على إثبات الصلح في المحضر وإنهاء الدعوى، وده مش في الصيغة دي.",
+
+  headTitle: "بيانات المحضر",
+  partiesTitle: "طرفا الصلح",
+  parties: [
+    { label:"الطرف الأول", nameKey:"firstPartyName", nidKey:"firstPartyNid", addrKey:"firstPartyAddress",
+      domicile:false, nameDef:"سامي إبراهيم عبد الله", nidDef:"................", addrDef:"12 شارع الجيش — المنشية — الإسكندرية" },
+    { label:"الطرف الثاني", nameKey:"secondPartyName", nidKey:"secondPartyNid", addrKey:"secondPartyAddress",
+      domicile:false, nameDef:"خالد إبراهيم منصور", nidDef:"................", addrDef:"31 شارع أبو قير — سيدي جابر — الإسكندرية" }
+  ],
+
+  fields: [
+    { key:"notaryOffice", group:"head", label:"مكتب التوثيق", default:"...... — ......" },
+    { key:"notaryName", group:"head", label:"اسم الموثق", default:"........................" },
+    { key:"preamble", group:"body", label:"الديباجة (كلام الموثق)", rows:3, default:
+"إنه في يوم {{dateText}} بمكتب توثيق {{notaryOffice}}، أمامنا نحن {{notaryName}} الموثق بالمأمورية المذكورة، حضر كل من الآتي بيانهم، وأقرّا بأهليتهما الكاملة المعتبرة شرعاً وقانوناً:" },
+    { key:"lawClause", group:"body", label:"القانون والاختصاص", rows:2, default:
+"يخضع هذا الصلح لأحكام القانون المدني المصري (المواد 549 وما بعدها بشأن الصلح).\nفي حالة النزاع يكون الاختصاص للمحاكم المصرية المختصة." },
+    { key:"dispute", group:"body", label:"موضوع النزاع", rows:3, default:
+"نشأ بين الطرفين نزاع بشأن مبلغ ............ جنيه مصري موضوع التعامل بينهما، والمطالبات المتبادلة الناشئة عنه." },
+    { key:"settlementTerms", group:"body", label:"شروط الصلح", rows:4, default:
+"اتفق الطرفان على إنهاء النزاع المذكور صلحاً ودياً وبصفة نهائية.\nتنازل كل طرف عن كافة دعاواه وشكاواه وطلباته قِبَل الطرف الآخر بشأن هذا النزاع.\nيقر كل طرف بأنه لا توجد له أية مطالبات مالية أو قانونية قِبَل الطرف الآخر بشأن موضوع هذا الصلح، وتُعد هذه الوثيقة مخالصة نهائية بينهما." }
+  ],
+
+  blocks: [
+    { type:"title", text:"محضر صلح ومخالصة نهائية" },
+    { type:"lead", key:"preamble" },
+    { type:"parties" },
+    { type:"section", title:"البند الأول: موضوع النزاع", key:"dispute", list:"plain" },
+    { type:"section", title:"البند الثاني: الصلح والمخالصة", key:"settlementTerms", list:"plain" },
+    { type:"section", title:"البند الثالث: القانون والاختصاص", key:"lawClause", list:"plain" },
+    { type:"note", text:"حُرر هذا المحضر أمام مكتب التوثيق المختص." },
+    { type:"sign", mode:"notary", items:["الطرف الأول","الطرف الثاني"] }
+  ]
+});
+
+boot(); /* القوالب اتضافت بعد التحميل */
+</script>
+</body>
+</html>
